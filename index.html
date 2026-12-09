@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Mini Search{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>🔎 Mini Search</h1>
+  <p class="muted">Tìm kiếm trong {{ stats.pages }} trang đã thu thập — không phân biệt dấu, hỗ trợ <code>"cụm từ"</code> và <code>tiền*</code>.</p>
+  {% include "_form.html" %}
+</section>
+
+{% if stats.pages == 0 %}
+  <div class="notice">Chưa có dữ liệu. Hãy chạy <code>python crawler.py</code> để thu thập trang web, rồi tải lại trang này.</div>
+{% else %}
+  <section class="panel">
+    <h2>Thống kê kho dữ liệu</h2>
+    <div class="stats">
+      <div class="stat"><b>{{ stats.pages }}</b><span class="muted">trang đã thu thập</span></div>
+      {% for domain, n in stats.domains %}
+      <div class="stat"><b>{{ n }}</b><span class="muted">{{ domain }}</span></div>
+      {% endfor %}
+      <div class="stat"><b style="font-size:1.05rem">{{ stats.last_crawl }}</b><span class="muted">lần thu thập gần nhất (UTC)</span></div>
+    </div>
+    <h2>Từ khóa xuất hiện nhiều nhất</h2>
+    <div class="chips">
+      {% for term, n in stats.terms %}
+      <a class="chip" href="{{ url_for('search', q=term) }}">{{ term }} <small>{{ n }}</small></a>
+      {% endfor %}
+    </div>
+    <p class="muted" style="font-size:.82rem;margin:10px 0 0">Từ hiển thị đã bỏ dấu (đ → d) vì chỉ mục lưu dạng chuẩn hóa; đã lọc bớt từ dừng phổ biến.</p>
+  </section>
+{% endif %}
+{% endblock %}

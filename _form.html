@@ -1,0 +1,27 @@
+<form class="search" action="{{ url_for('search') }}" method="get" role="search">
+  <div class="row">
+    <input type="search" name="q" value="{{ p.q }}" maxlength="200" required autocomplete="off"
+           placeholder="Thử: dai hoc · &quot;du lieu&quot; · giai*" aria-label="Từ khóa tìm kiếm">
+    <button type="submit">Tìm kiếm</button>
+  </div>
+  <div class="options">
+    <fieldset class="seg">
+      <legend>Bộ xếp hạng</legend>
+      {% for value, label in [('fts5', 'FTS5'), ('python', 'BM25 thuần Python'), ('compare', 'So sánh')] %}
+      <label><input type="radio" name="ranker" value="{{ value }}" {{ 'checked' if p.ranker == value }}><span>{{ label }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <label>Preset Python
+      <select name="preset">
+        <option value="classic" {{ 'selected' if p.preset == 'classic' }}>classic (code gốc của bạn)</option>
+        <option value="fts5" {{ 'selected' if p.preset == 'fts5' }}>fts5 (bản sao FTS5)</option>
+      </select>
+    </label>
+    <label>Số kết quả
+      <select name="top">
+        {% for n in tops %}<option value="{{ n }}" {{ 'selected' if p.top == n }}>{{ n }}</option>{% endfor %}
+      </select>
+    </label>
+    <label><input type="checkbox" name="any" value="1" {{ 'checked' if p.mode == 'any' }}> Khớp bất kỳ từ (OR)</label>
+  </div>
+</form>

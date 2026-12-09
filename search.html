@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ p.q }} – Mini Search{% endblock %}
+{% block content %}
+{% macro card(r, other_label=None) %}
+<article class="result">
+  <div class="rank">#{{ r.rank }}</div>
+  <div class="body">
+    <a class="title" href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ r.title or r.url }}</a>
+    <div class="url">{{ r.url }}</div>
+    <p class="snippet">{{ r.snippet|safe }}</p>
+    <div>
+      <span class="badge score">BM25 {{ '%.4f'|format(r.score) }}</span>
+      {% if other_label %}<span class="badge">{{ other_label }}: {{ ('#%d' % r.other_rank) if r.other_rank else 'ngoài top' }}</span>{% endif %}
+    </div>
+  </div>
+</article>
+{% endmacro %}
+
+{% include "_form.html" %}
+
+<div class="summary">
+  {% if not units %}
+    Truy vấn không chứa từ hợp lệ (chỉ có ký tự đặc biệt).
+  {% else %}
+    Đã hiểu: {% for u in units %}<span class="chip">{{ u }}</span> {% endfor %}
+    · {{ 'khớp bất kỳ từ' if p.mode == 'any' else 'khớp tất cả các từ' }}
+    · {{ '%.1f'|format(ms) }} ms
+  {% endif %}
+</div>
+
+{% if error %}
+  <div class="notice">{{ error }}</div>
+{% elif p.ranker == 'compare' %}
+  {% if cmp %}
+  <div class="summary">
+    Trùng nhau: <b>{{ cmp.overlap }}/{{ [cmp.fts5|length, cmp.python|length]|max }}</b>
+    · thứ tự {{ 'giống nhau' if cmp.same_order else 'khác nhau' }}
+    · chênh điểm lớn nhất trên các trang chung: <b>{{ '%.4f'|format(cmp.max_score_diff) }}</b>
+    {% if p.preset != 'fts5' %}<br>Điểm thô của hai bên dùng công thức khác nhau — hãy so thứ hạng; chọn preset <code>fts5</code> để thấy hai bên cho cùng điểm.{% endif %}
+  </div>
+  {% endif %}
+  {% if left or right %}
+  <div class="grid2">
+    <section><h2>FTS5 <span class="muted">bm25(pages_fts, 10, 1)</span></h2>
+      {% for r in left %}{{ card(r, 'hạng bên Python') }}{% endfor %}</section>
+    <section><h2>BM25 thuần Python <span class="muted">preset {{ p.preset }}</span></h2>
+      {% for r in right %}{{ card(r, 'hạng bên FTS5') }}{% endfor %}</section>
+  </div>
+  {% elif units %}
+  <div class="notice">Không có kết quả. Thử bỏ bớt từ, bật “Khớp bất kỳ từ (OR)” hoặc dùng tiền tố như <code>giai*</code>.</div>
+  {% endif %}
+{% else %}
+  {% for r in results %}{{ card(r) }}
+  {% else %}
+    {% if units %}<div class="notice">Không có kết quả. Thử bỏ bớt từ, bật “Khớp bất kỳ từ (OR)” hoặc dùng tiền tố như <code>giai*</code>.</div>{% endif %}
+  {% endfor %}
+{% endif %}
+{% endblock %}

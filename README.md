@@ -1,4 +1,3 @@
-# nam
 # Mini Search — công cụ tìm kiếm viết từ đầu bằng Python
 
 Thu thập trang web → lưu SQLite → lập chỉ mục FTS5 → xếp hạng BM25 (FTS5 **và** Python thuần) → giao diện web Flask.
@@ -59,4 +58,3 @@ python database.py --selftest
 python test_phase3.py
 python test_app.py
 ```
-
