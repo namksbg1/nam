@@ -3,6 +3,7 @@ import os
 import tempfile
 
 import database
+import i18n
 import test_phase3
 from app import create_app
 
@@ -53,6 +54,20 @@ def run():
     assert r.status_code == 200 and data["results"] and {"url", "title", "score", "snippet"} <= set(data["results"][0])
     assert c.get("/api/search").status_code == 400
     print("JSON API OK")
+
+    base_keys = set(i18n.TRANSLATIONS[i18n.DEFAULT_LANG])
+    for code, _ in i18n.LANG_CHOICES:
+        assert set(i18n.TRANSLATIONS[code]) == base_keys, f"missing/extra keys in {code}"
+
+    r = c.get("/?lang=zh-Hant")
+    assert r.status_code == 200 and '<html lang="zh-Hant">' in r.text and "資料庫統計" in r.text
+    r = c.get("/")                                                # cookie persists zh-Hant
+    assert r.status_code == 200 and '<html lang="zh-Hant">' in r.text
+    r = c.get("/search?q=dai+hoc&ranker=compare&preset=fts5&lang=en")
+    assert r.status_code == 200 and '<html lang="en">' in r.text and "Overlap:" in r.text and "Python rank" in r.text
+    r = c.get("/?lang=%3Cscript%3Ealert(1)%3C/script%3E")          # invalid lang falls back cleanly
+    assert r.status_code == 200 and "<script>alert(1)" not in r.text and '<html lang="en">' in r.text
+    print("i18n (vi / zh-Hant / en + cookie) OK")
 
 
 if __name__ == "__main__":

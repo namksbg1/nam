@@ -14,6 +14,7 @@ from flask import Flask, g, jsonify, redirect, render_template, request, url_for
 
 import database
 import search_core as sc
+from i18n import LANG_CHOICES, TRANSLATIONS, DEFAULT_LANG, normalize_lang
 
 RANKERS = ("fts5", "python", "compare")
 PRESETS = ("classic", "fts5")
@@ -50,7 +51,35 @@ def create_app(db_path=None):
     def security_headers(resp):
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["Referrer-Policy"] = "no-referrer"
+        explicit = normalize_lang(request.args.get("lang"))
+        if explicit:
+            resp.set_cookie("lang", explicit, samesite="Lax")
         return resp
+
+    def read_lang():
+        return (
+            normalize_lang(request.args.get("lang"))
+            or normalize_lang(request.cookies.get("lang"))
+            or DEFAULT_LANG
+        )
+
+    @app.context_processor
+    def inject_i18n():
+        lang = read_lang()
+
+        def lang_url(code):
+            if request.endpoint == "search":
+                args = {k: v for k, v in request.args.items() if k in ("q", "ranker", "preset", "any", "top")}
+                args["lang"] = code
+                return url_for("search", **args)
+            return url_for("index", lang=code)
+
+        return {
+            "lang": lang,
+            "t": TRANSLATIONS[lang],
+            "langs": LANG_CHOICES,
+            "lang_url": lang_url,
+        }
 
     def read_params():
         ranker = request.args.get("ranker", "fts5")
@@ -65,6 +94,7 @@ def create_app(db_path=None):
             "preset": preset if preset in PRESETS else "classic",
             "mode": "any" if request.args.get("any") else "all",
             "top": top if top in TOP_CHOICES else 10,
+            "lang": read_lang(),
         }
 
     def site_stats(conn):
@@ -84,14 +114,14 @@ def create_app(db_path=None):
     # ---- routes ----------------------------------------------------------------
     @app.route("/")
     def index():
-        p = {"q": "", "ranker": "fts5", "preset": "classic", "mode": "all", "top": 10}
+        p = {"q": "", "ranker": "fts5", "preset": "classic", "mode": "all", "top": 10, "lang": read_lang()}
         return render_template("index.html", p=p, stats=site_stats(get_db()), tops=TOP_CHOICES)
 
     @app.route("/search")
     def search():
         p = read_params()
         if not p["q"]:
-            return redirect(url_for("index"))
+            return redirect(url_for("index", lang=p["lang"]))
         conn = get_db()
         units = sc.parse_query(p["q"])
         ctx = {"p": p, "tops": TOP_CHOICES, "units": unit_labels(units),
@@ -110,7 +140,7 @@ def create_app(db_path=None):
             else:
                 ctx["results"] = sc.search(conn, p["q"], p["ranker"], p["top"], p["mode"], p["preset"])
         except sqlite3.Error as exc:
-            ctx["error"] = f"Lỗi cơ sở dữ liệu: {exc}"
+            ctx["error"] = f"{TRANSLATIONS[p['lang']]['db_error']}: {exc}"
         ctx["ms"] = (time.perf_counter() - started) * 1000
         return render_template("search.html", **ctx)
 
